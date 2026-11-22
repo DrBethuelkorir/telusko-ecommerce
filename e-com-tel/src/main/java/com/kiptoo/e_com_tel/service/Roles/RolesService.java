@@ -1,45 +1,74 @@
 package com.kiptoo.e_com_tel.service.Roles;
 
+import com.kiptoo.e_com_tel.Dtos.RolesDto;
+import com.kiptoo.e_com_tel.Response.RolesResponse;
+import com.kiptoo.e_com_tel.Utils.DtosMapping;
 import com.kiptoo.e_com_tel.models.Roles;
-import com.kiptoo.e_com_tel.repo.RolesRepo; // Assuming you have a RolesRepo
-// import com.kiptoo.e_com_tel.dto.RolesDto;
-// import com.kiptoo.e_com_tel.mapper.DtosMapping;
+import com.kiptoo.e_com_tel.repo.RolesRepo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
 import java.util.List;
-import java.util.Optional;
+import java.util.stream.Collectors;
 
 @Service
-@RequiredArgsConstructor // Lombok automatically generates the constructor for final fields
+@RequiredArgsConstructor
 public class RolesService {
 
     private final RolesRepo rolesRepo;
 
     // 1. Create or Update a Role
-    public Roles saveRole(Roles role) {
-        return rolesRepo.save(role);
+    public RolesResponse saveRole(RolesDto rolesDto) {
+        Roles roles = new Roles();
+        roles.setRole(rolesDto.getRole());
+
+        Roles savedRoles = rolesRepo.save(roles);
+        RolesDto rolesDto1 = DtosMapping.mapRolesEntityToRolesDto(savedRoles);
+
+        return new RolesResponse(201, "Role created successfully", rolesDto1, null);
     }
 
     // 2. Get all roles
-    public List<Roles> getAllRoles() {
-        return rolesRepo.findAll();
+    public RolesResponse getAllRoles() {
+        List<Roles> roles = rolesRepo.findAll();
+        List<RolesDto> rolesDtoList = roles.stream()
+                .map(DtosMapping::mapRolesEntityToRolesDto)
+                .collect(Collectors.toList());
+
+        // Fixed the message here from "Role created" to "Roles retrieved"
+        return new RolesResponse(200, "Roles retrieved successfully", null, rolesDtoList);
     }
 
     // 3. Get a role by ID
-    public Roles getRoleById(Long id) {
-        return rolesRepo.findById(id)
+    public RolesResponse getRoleById(Long id) {
+        Roles role = rolesRepo.findById(id)
                 .orElseThrow(() -> new RuntimeException("Role not found with id: " + id));
+
+        RolesDto rolesDto = DtosMapping.mapRolesEntityToRolesDto(role);
+
+        return new RolesResponse(200, "Role retrieved successfully", rolesDto, null);
     }
 
     // 4. Get a role by name (e.g., "ROLE_USER", "ROLE_ADMIN")
-    public Roles getRoleByName(String roleName) {
-        return rolesRepo.findByRole(roleName)
+    public RolesResponse getRoleByName(String roleName) {
+        Roles role = rolesRepo.findByRole(roleName)
                 .orElseThrow(() -> new RuntimeException("Role not found with name: " + roleName));
+
+        RolesDto rolesDto = DtosMapping.mapRolesEntityToRolesDto(role);
+
+        return new RolesResponse(200, "Role retrieved successfully", rolesDto, null);
     }
 
     // 5. Delete a role
-    public void deleteRole(Long id) {
+    public RolesResponse deleteRole(Long id) {
+        // Check if it exists first, otherwise it will throw an empty result exception
+        if (!rolesRepo.existsById(id)) {
+            throw new RuntimeException("Role not found with id: " + id);
+        }
+
         rolesRepo.deleteById(id);
+
+        // No DTO to return for a delete, so we pass null for both DTO fields
+        return new RolesResponse(200, "Role deleted successfully", null, null);
     }
 }
