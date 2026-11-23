@@ -1,18 +1,20 @@
 package com.kiptoo.e_com_tel.service.Roles;
 
 import com.kiptoo.e_com_tel.Dtos.RolesDto;
-import com.kiptoo.e_com_tel.models.Roles;
+import com.kiptoo.e_com_tel.Response.RolesResponse;
+
 import java.util.List;
 
 public interface IRolesService {
 
-    Roles saveRole(RolesDto rolesDto);
+    RolesResponse saveRole(RolesDto rolesDto);
 
-    List<Roles> getAllRoles();
+    RolesResponse updateRole(RolesDto rolesDto, Long id);
 
-    Roles getRoleById(Long id);
+    List<RolesResponse> getAllRoles();
 
-    Roles getRoleByName(String roleName);
+    RolesResponse getRoleById(Long id);
 
-    void deleteRole(Long id);
+
+    RolesResponse deleteRole(Long id);
 }

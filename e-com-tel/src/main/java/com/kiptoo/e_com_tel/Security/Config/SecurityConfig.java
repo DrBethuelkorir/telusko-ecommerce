@@ -6,70 +6,47 @@ import org.springframework.context.annotation.Configuration;
 import org.springframework.http.HttpMethod;
 import org.springframework.security.authentication.AuthenticationProvider;
 import org.springframework.security.authentication.dao.DaoAuthenticationProvider;
-import org.springframework.security.config.Customizer;
 import org.springframework.security.config.annotation.web.builders.HttpSecurity;
 import org.springframework.security.config.annotation.web.configuration.EnableWebSecurity;
 import org.springframework.security.config.http.SessionCreationPolicy;
 import org.springframework.security.core.userdetails.UserDetailsService;
 import org.springframework.security.crypto.bcrypt.BCryptPasswordEncoder;
-import org.springframework.security.crypto.password.NoOpPasswordEncoder;
 import org.springframework.security.crypto.password.PasswordEncoder;
-import org.springframework.security.provisioning.InMemoryUserDetailsManager;
 import org.springframework.security.web.SecurityFilterChain;
-import org.springframework.http.HttpMethod;
 
 @Configuration
 @EnableWebSecurity
 public class SecurityConfig {
 
-
     @Autowired
     UserDetailsService userDetailsService;
-
-
-
-// ... inside your SecurityConfig class ...
 
     @Bean
     public SecurityFilterChain securityFilterChain(HttpSecurity http) throws Exception {
         http
+                // 1. Disable CSRF (Crucial for POST/PUT/DELETE requests to work without tokens)
                 .csrf(customizer -> customizer.disable())
-                .httpBasic(Customizer.withDefaults())
+
+                // 2. Permit ALL requests (No authentication required for anything)
                 .authorizeHttpRequests(request -> request
-                        // 1. ALLOW unauthenticated POST requests to create a user
-                        .requestMatchers(HttpMethod.POST, "/users/users").permitAll()
-
-                        // (Optional) If you want to allow the CSRF token endpoint too:
-                        // .requestMatchers(HttpMethod.GET, "/token").permitAll()
-
-                        // 2. REQUIRE authentication for EVERY OTHER request
-                        .anyRequest().authenticated()
+                        .anyRequest().permitAll()
                 )
+
+                // 3. Keep stateless sessions
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS));
 
         return http.build();
     }
-//@Bean
-//    public UserDetailsService userDetailsService(){
-//    UserDetails user1 = User
-//            .withDefaultPasswordEncoder()
-//            .username("sheriff")
-//            .password("Kiptoo@0719")
-//            .roles("USER")
-//            .build();
-//        return new InMemoryUserDetailsManager(user1);
-//}
 
     @Bean
     public PasswordEncoder passwordEncoder() {
         return new BCryptPasswordEncoder();
     }
 
-@Bean
-public AuthenticationProvider authenticationProvider(){
+    @Bean
+    public AuthenticationProvider authenticationProvider() {
         DaoAuthenticationProvider provider = new DaoAuthenticationProvider(userDetailsService);
-                provider.setPasswordEncoder(passwordEncoder());
-    return  provider;
-}
-
+        provider.setPasswordEncoder(passwordEncoder());
+        return provider;
+    }
 }

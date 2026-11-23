@@ -1,6 +1,7 @@
 package com.kiptoo.e_com_tel.service.Roles;
 
 import com.kiptoo.e_com_tel.Dtos.RolesDto;
+import com.kiptoo.e_com_tel.Exeption.CustomExeption;
 import com.kiptoo.e_com_tel.Response.RolesResponse;
 import com.kiptoo.e_com_tel.Utils.DtosMapping;
 import com.kiptoo.e_com_tel.models.Roles;
@@ -8,12 +9,13 @@ import com.kiptoo.e_com_tel.repo.RolesRepo;
 import lombok.RequiredArgsConstructor;
 import org.springframework.stereotype.Service;
 
+import java.util.Collections;
 import java.util.List;
 import java.util.stream.Collectors;
 
 @Service
 @RequiredArgsConstructor
-public class RolesService {
+public class RolesService implements IRolesService {
 
     private final RolesRepo rolesRepo;
 
@@ -28,15 +30,26 @@ public class RolesService {
         return new RolesResponse(201, "Role created successfully", rolesDto1, null);
     }
 
+    @Override
+    public RolesResponse updateRole(RolesDto rolesDto,Long id) {
+
+        Roles role = rolesRepo.findById(id)
+                .orElseThrow(() -> new CustomExeption("role not found"));
+        role.setRole(rolesDto.getRole());
+        Roles savedRoles = rolesRepo.save(role);
+        RolesDto rolesDto1 =  DtosMapping.mapRolesEntityToRolesDto(savedRoles);
+        return new RolesResponse(200, "Role updated successfully", rolesDto1, null);
+    }
+
     // 2. Get all roles
-    public RolesResponse getAllRoles() {
+    public List<RolesResponse> getAllRoles() {
         List<Roles> roles = rolesRepo.findAll();
         List<RolesDto> rolesDtoList = roles.stream()
                 .map(DtosMapping::mapRolesEntityToRolesDto)
                 .collect(Collectors.toList());
 
         // Fixed the message here from "Role created" to "Roles retrieved"
-        return new RolesResponse(200, "Roles retrieved successfully", null, rolesDtoList);
+        return Collections.singletonList(new RolesResponse(200, "Roles retrieved successfully", null, rolesDtoList));
     }
 
     // 3. Get a role by ID

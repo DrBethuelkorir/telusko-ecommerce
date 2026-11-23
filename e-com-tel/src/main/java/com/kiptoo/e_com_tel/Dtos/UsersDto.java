@@ -14,5 +14,6 @@ import java.util.List;
 public class UsersDto {
     private Long id;
     private String email;
-    private List<RolesDto> rolesDtos;
+    private String password;
+    private List<RolesDto> rolesDto;
 }

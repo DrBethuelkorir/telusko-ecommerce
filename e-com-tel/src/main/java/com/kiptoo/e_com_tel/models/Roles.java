@@ -1,5 +1,6 @@
 package com.kiptoo.e_com_tel.models;
 
+import com.fasterxml.jackson.annotation.JsonIgnore;
 import jakarta.persistence.*;
 import lombok.Getter;
 import lombok.Setter;
@@ -17,8 +18,8 @@ public class Roles {
 
     private String role;
 
-    // mappedBy tells JPA that the "Users" entity owns this relationship.
-    // We use a Set to prevent duplicate roles.
+    // Add @JsonIgnore here to break the loop!
     @ManyToMany(mappedBy = "roles", fetch = FetchType.LAZY)
+    @JsonIgnore
     private Set<Users> users = new HashSet<>();
 }

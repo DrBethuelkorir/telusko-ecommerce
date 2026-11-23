@@ -10,68 +10,81 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
-@RequestMapping("/roles") // Optional: Adds a base path for all endpoints here
+@RequestMapping("/roles")
 public class RolesController {
 
     @Autowired
     RolesService rolesService;
 
+    // URL: GET /roles
     @GetMapping("/roles")
-    public ResponseEntity<RolesResponse> getAllRoles() {
-        RolesResponse roles = rolesService.getAllRoles();
-
-        if (roles == null ) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+    public ResponseEntity<?> getAllRoles() {
+        try {
+            List<RolesResponse> roles = rolesService.getAllRoles();
+            if (roles == null) {
+                return new ResponseEntity<>(Map.of("message", "No roles found"), HttpStatus.NOT_FOUND);
+            }
+            return new ResponseEntity<>(roles, HttpStatus.OK);
+        } catch (Exception e) {
+            return new ResponseEntity<>(Map.of("error", e.getMessage()), HttpStatus.INTERNAL_SERVER_ERROR);
         }
-
-        return new ResponseEntity<>(roles, HttpStatus.OK);
     }
 
-    @GetMapping("/roles/{id}")
-    public ResponseEntity<RolesResponse> getRoleById(@PathVariable Long id) {
+    // URL: GET /roles/{id}
+    @GetMapping("/{id}")
+    public ResponseEntity<?> getRoleById(@PathVariable Long id) {
         try {
             RolesResponse role = rolesService.getRoleById(id);
             return new ResponseEntity<>(role, HttpStatus.OK);
         } catch (RuntimeException e) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+            return new ResponseEntity<>(Map.of("error", e.getMessage()), HttpStatus.NOT_FOUND);
+        } catch (Exception e) {
+            return new ResponseEntity<>(Map.of("error", e.getMessage()), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
-    @PostMapping("/roles")
-    public ResponseEntity<RolesResponse> addRole(@RequestBody RolesDto rolesDto) {
-
-            // Best practice: Ensure roles start with "ROLE_" if you are using Spring Security
+    // URL: POST /roles
+    @PostMapping
+    public ResponseEntity<?> addRole(@RequestBody RolesDto rolesDto) {
+        try {
+            // Ensure roles start with "ROLE_" if you are using Spring Security
             if (rolesDto.getRole() != null && !rolesDto.getRole().startsWith("ROLE_")) {
                 rolesDto.setRole("ROLE_" + rolesDto.getRole());
             }
             RolesResponse savedRole = rolesService.saveRole(rolesDto);
-            return  ResponseEntity.status(savedRole.getStatusCode()).body(savedRole); // 201 Created
-
-    }
-
-    @PutMapping("/roles/{id}")
-    public ResponseEntity<RolesResponse> updateRole(@PathVariable Long id, @RequestBody RolesDto rolesDto) {
-        try {
-            // Fetch existing role to make sure it exists before updating
-            RolesResponse existingRole = rolesService.getRoleById(id);
-
-            return  ResponseEntity.status(existingRole.getStatusCode()).body(existingRole);
-        } catch (RuntimeException e) {
-            return ResponseEntity.status(HttpStatus.NOT_FOUND).build();
+            return ResponseEntity.status(savedRole.getStatusCode()).body(savedRole);
         } catch (Exception e) {
-            return ResponseEntity.status(HttpStatus.INTERNAL_SERVER_ERROR).build();
+            return new ResponseEntity<>(Map.of("error", e.getMessage()), HttpStatus.BAD_REQUEST);
         }
     }
 
-    @DeleteMapping("/roles/{id}")
+    // URL: PUT /roles/{id}
+    @PutMapping("/{id}")
+    public ResponseEntity<?> updateRole( @RequestBody RolesDto rolesDto, @PathVariable Long id) {
+        try {
+            // Fetch existing role to make sure it exists before updating
+
+            RolesResponse updatedRole = rolesService.updateRole(rolesDto, id);
+
+            return ResponseEntity.status(updatedRole.getStatusCode()).body(updatedRole);
+        } catch (RuntimeException e) {
+            return new ResponseEntity<>(Map.of("error", e.getMessage()), HttpStatus.NOT_FOUND);
+        } catch (Exception e) {
+            return new ResponseEntity<>(Map.of("error", e.getMessage()), HttpStatus.INTERNAL_SERVER_ERROR);
+        }
+    }
+
+    // URL: DELETE /roles/{id}
+    @DeleteMapping("/{id}")
     public ResponseEntity<?> deleteRole(@PathVariable Long id) {
         try {
             rolesService.deleteRole(id);
-            return new ResponseEntity<>(HttpStatus.OK);
+            return new ResponseEntity<>(Map.of("message", "Role deleted successfully"), HttpStatus.OK);
         } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+            return new ResponseEntity<>(Map.of("error", e.getMessage()), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 }

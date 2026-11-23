@@ -39,11 +39,11 @@ public class DtosMapping {
 
         usersDto.setId(users.getId());
         usersDto.setEmail(users.getEmail());
-        if(users.getRoles() != null){
+        if (users.getRoles() != null) {
             List<RolesDto> rolesDtos = users.getRoles().stream()
                     .map(DtosMapping::mapRolesEntityToRolesDto)
                     .toList();
-            usersDto.setRolesDtos(rolesDtos);
+            usersDto.setRolesDto(rolesDtos);
         }
 return usersDto;
     }

@@ -1,5 +1,7 @@
 package com.kiptoo.e_com_tel.controllers;
 
+import com.kiptoo.e_com_tel.Dtos.UsersDto;
+import com.kiptoo.e_com_tel.Response.UsersResponse;
 import com.kiptoo.e_com_tel.models.Users;
 import com.kiptoo.e_com_tel.service.Users.UsersService;
 import org.springframework.beans.factory.annotation.Autowired;
@@ -8,6 +10,7 @@ import org.springframework.http.ResponseEntity;
 import org.springframework.web.bind.annotation.*;
 
 import java.util.List;
+import java.util.Map;
 
 @RestController
 @RequestMapping("/users")
@@ -17,34 +20,39 @@ public class UsersController {
     UsersService usersService;
 
     @GetMapping("/users")
-    public ResponseEntity<List<Users>> getAllUsers() {
-        List<Users> users = usersService.getAllUsers();
-        if (users == null || users.isEmpty()) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+    public ResponseEntity<?> getAllUsers() {
+        try {
+            List<Users> users = usersService.getAllUsers();
+            if (users == null || users.isEmpty()) {
+                return new ResponseEntity<>(Map.of("message", "No users found"), HttpStatus.NOT_FOUND);
+            }
+            return new ResponseEntity<>(users, HttpStatus.OK);
+        } catch (Exception e) {
+            // Returns the actual error message to Postman
+            return new ResponseEntity<>(Map.of("error", e.getMessage()), HttpStatus.INTERNAL_SERVER_ERROR);
         }
-        return new ResponseEntity<>(users, HttpStatus.OK);
     }
 
     @GetMapping("/users/{id}")
-    public ResponseEntity<Users> getUserById(@PathVariable Long id) {
+    public ResponseEntity<?> getUserById(@PathVariable Long id) {
         try {
             Users user = usersService.getUserById(id);
             return new ResponseEntity<>(user, HttpStatus.OK);
         } catch (RuntimeException e) {
-            return new ResponseEntity<>(HttpStatus.NOT_FOUND);
+            return new ResponseEntity<>(Map.of("error", e.getMessage()), HttpStatus.NOT_FOUND);
+        } catch (Exception e) {
+            return new ResponseEntity<>(Map.of("error", e.getMessage()), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 
     @PostMapping("/users")
-    public ResponseEntity<?> addUser(@RequestBody Users user) {
+    public ResponseEntity<?> addUser(@RequestBody UsersDto usersDto) {
         try {
-            // The service handles password hashing and role validation
-            Users savedUser = usersService.saveUser(user);
-            return new ResponseEntity<>(savedUser, HttpStatus.CREATED); // 201 Created
-        } catch (RuntimeException e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.BAD_REQUEST);
+            UsersResponse response = usersService.saveUser(usersDto);
+            return ResponseEntity.status(Math.toIntExact(response.getStatusCode())).body(response);
         } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+            // Returns the actual error (e.g., "Role not found", "Email exists")
+            return new ResponseEntity<>(Map.of("error", e.getMessage()), HttpStatus.BAD_REQUEST);
         }
     }
 
@@ -52,9 +60,9 @@ public class UsersController {
     public ResponseEntity<?> deleteUser(@PathVariable Long id) {
         try {
             usersService.deleteUser(id);
-            return new ResponseEntity<>(HttpStatus.OK);
+            return new ResponseEntity<>(Map.of("message", "User deleted successfully"), HttpStatus.OK);
         } catch (Exception e) {
-            return new ResponseEntity<>(e.getMessage(), HttpStatus.INTERNAL_SERVER_ERROR);
+            return new ResponseEntity<>(Map.of("error", e.getMessage()), HttpStatus.INTERNAL_SERVER_ERROR);
         }
     }
 }

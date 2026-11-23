@@ -1,5 +1,9 @@
 package com.kiptoo.e_com_tel.service.Users;
 
+import com.kiptoo.e_com_tel.Dtos.UsersDto;
+import com.kiptoo.e_com_tel.Exeption.CustomExeption;
+import com.kiptoo.e_com_tel.Response.UsersResponse;
+import com.kiptoo.e_com_tel.Utils.DtosMapping;
 import com.kiptoo.e_com_tel.models.Users;
 import com.kiptoo.e_com_tel.repo.RolesRepo;
 import com.kiptoo.e_com_tel.repo.UserRepo;
@@ -8,49 +12,45 @@ import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.kiptoo.e_com_tel.models.Roles;
 
-import java.util.HashSet;
 import java.util.List;
-import java.util.Set;
-
-
-
 
 @Service
 @RequiredArgsConstructor
-public class UsersService implements IUserService{
+public class UsersService implements IUserService {
 
     private final UserRepo userRepo;
     private final RolesRepo rolesRepo;
     private final PasswordEncoder passwordEncoder;
 
     @Override
-    public Users saveUser(Users user) {
-        // 1. Check if email already exists
-        if (userRepo.findByEmail(user.getEmail()).isPresent()) {
-            throw new RuntimeException("User with this email already exists!");
+    public UsersResponse saveUser(UsersDto usersDto) {
+
+        // 1. Check if user exists
+        if (userRepo.findByEmail(usersDto.getEmail()).isPresent()) {
+            throw new CustomExeption("User with this email already exists!");
         }
 
-        // 2. Hash the password before saving
-        user.setPassword(passwordEncoder.encode(user.getPassword()));
+        // 2. Create new user and set basic fields
+        Users users = new Users();
+        users.setEmail(usersDto.getEmail());
+        users.setPassword(passwordEncoder.encode(usersDto.getPassword()));
 
-        // 3. Handle Roles (ensure they exist in the DB, or assign default)
-        if (user.getRoles() != null && !user.getRoles().isEmpty()) {
-            Set<Roles> managedRoles = new HashSet<>();
-            for (Roles role : user.getRoles()) {
-                // Find the role in the DB by name (e.g., "ROLE_USER")
-                Roles existingRole = rolesRepo.findByRole(role.getRole())
-                        .orElseThrow(() -> new RuntimeException("Role not found: " + role.getRole()));
-                managedRoles.add(existingRole);
-            }
-            user.setRoles(managedRoles);
-        } else {
-            // Assign default role if none provided
-            Roles defaultRole = rolesRepo.findByRole("ROLE_USER")
-                    .orElseThrow(() -> new RuntimeException("Default ROLE_USER not found in database!"));
-            user.setRoles(Set.of(defaultRole));
-        }
+        Roles defaultRole = rolesRepo.findByRole("ROLE_USER")
+                .orElseThrow(() -> new CustomExeption("Default role ROLE_USER not found in database. Please create it first."));
 
-        return userRepo.save(user);
+        // 4. Assign the role to the user
+        users.setRoles(List.of(defaultRole));
+
+        // 5. Keep both sides of the @ManyToMany relationship in sync
+        defaultRole.getUsers().add(users);
+
+        // 6. Save to database
+        Users savedUser = userRepo.save(users);
+
+        // 7. Map back to DTO for the response
+        UsersDto usersDto1 = DtosMapping.mapUserEntityToUserDto(savedUser);
+
+        return new UsersResponse(200L, "User created successfully with default ROLE_USER", usersDto1, null);
     }
 
     @Override
