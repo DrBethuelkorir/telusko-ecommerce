@@ -12,4 +12,5 @@ public interface IUserService {
     Users getUserById(Long id);
     Users getUserByEmail(String email);
     void deleteUser(Long id);
+    String login(UsersDto usersDto);
 }

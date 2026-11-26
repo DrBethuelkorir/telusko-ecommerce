@@ -19,6 +19,13 @@ public class UsersController {
     @Autowired
     UsersService usersService;
 
+
+
+    @PostMapping("/login")
+    public String login(@RequestBody UsersDto usersDto){
+        return usersService.login(usersDto);
+    }
+
     @GetMapping("/users")
     public ResponseEntity<?> getAllUsers() {
         try {

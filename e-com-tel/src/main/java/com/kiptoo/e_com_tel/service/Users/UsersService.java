@@ -3,11 +3,15 @@ package com.kiptoo.e_com_tel.service.Users;
 import com.kiptoo.e_com_tel.Dtos.UsersDto;
 import com.kiptoo.e_com_tel.Exeption.CustomExeption;
 import com.kiptoo.e_com_tel.Response.UsersResponse;
+import com.kiptoo.e_com_tel.Security.JwtService;
 import com.kiptoo.e_com_tel.Utils.DtosMapping;
 import com.kiptoo.e_com_tel.models.Users;
 import com.kiptoo.e_com_tel.repo.RolesRepo;
 import com.kiptoo.e_com_tel.repo.UserRepo;
 import lombok.RequiredArgsConstructor;
+import org.springframework.security.authentication.AuthenticationManager;
+import org.springframework.security.authentication.UsernamePasswordAuthenticationToken;
+import org.springframework.security.core.Authentication;
 import org.springframework.security.crypto.password.PasswordEncoder;
 import org.springframework.stereotype.Service;
 import com.kiptoo.e_com_tel.models.Roles;
@@ -21,6 +25,8 @@ public class UsersService implements IUserService {
     private final UserRepo userRepo;
     private final RolesRepo rolesRepo;
     private final PasswordEncoder passwordEncoder;
+    private final AuthenticationManager authenticationManager;
+    private final JwtService jwtService;
 
     @Override
     public UsersResponse saveUser(UsersDto usersDto) {
@@ -73,5 +79,15 @@ public class UsersService implements IUserService {
     @Override
     public void deleteUser(Long id) {
         userRepo.deleteById(id);
+    }
+
+    @Override
+    public String login(UsersDto usersDto) {
+        Authentication authentication = authenticationManager
+                .authenticate(new UsernamePasswordAuthenticationToken(usersDto.getEmail(), usersDto.getPassword()));
+        if(authentication.isAuthenticated()){
+            return jwtService.generateToken(usersDto.getEmail());
+        }
+        return "Failure";
     }
 }
